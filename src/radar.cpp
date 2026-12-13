@@ -27,6 +27,7 @@ Kind gModelKind[1024];  // by model index, K_UNKNOWN until looked up; reset per 
 
 struct Track { float x, y; float stillSince; int model; };
 Track gTrack[2048];  // per entity index: when a smoke grenade stopped moving
+int gDrawn[K_UNKNOWN + 1], gClouds;  // objects drawn in the last frame, for csp_debug
 
 const Color kTeam[3] = { {}, { 70, 140, 255, 255 }, { 240, 60, 50, 255 } };
 const Color kTeamDead[3] = { {}, { 70, 140, 255, 170 }, { 240, 60, 50, 170 } };
@@ -156,7 +157,9 @@ void ShadowText(float x, float y, const char *s, Color c) {
 void DrawObjects(const View &vw, int frameMsg, float now, float s) {
     const int first = std::min(gEngfuncs->GetMaxClients(), kMaxPlayers) + 1;
     const int last = std::min(gMaxEntities, 2047);
-    const float r = std::max(2.5f, 3.5f * s);
+    const float r = std::max(3.5f, 5.0f * s), ot = std::max(1.5f, 1.2f * s);  // grenade dot, outline
+    memset(gDrawn, 0, sizeof gDrawn);
+    gClouds = 0;
     for (int i = first; i <= last; i++) {
         cl_entity_s *e = gEngfuncs->GetEntityByIndex(i);
         if (!e || EntInt(e, ENT_MESSAGENUM) != frameMsg) continue;  // not in the current snapshot
@@ -166,19 +169,22 @@ void DrawObjects(const View &vw, int frameMsg, float now, float s) {
         const float *o = EntVec(e, ENT_ORIGIN);
         float sx, sy;
         if (!vw.ToScreen(o, sx, sy)) continue;
+        gDrawn[kind]++;
         switch (kind) {
-        case K_HE: draw::Circle(sx, sy, r, { 255, 110, 30, 255 }); draw::Ring(sx, sy, r + 1, 1.5f, kOutline); break;
-        case K_FLASH: draw::Circle(sx, sy, r, kWhite); draw::Ring(sx, sy, r + 1, 1.5f, kOutline); break;
+        // in flight: HE orange, flash yellow (white is used for the players' view lines), smoke grey
+        case K_HE: draw::Circle(sx, sy, r + ot, kOutline); draw::Circle(sx, sy, r, { 255, 110, 30, 255 }); break;
+        case K_FLASH: draw::Circle(sx, sy, r + ot, kOutline); draw::Circle(sx, sy, r, { 255, 235, 70, 255 }); break;
         case K_SMOKE: {
             Track &t = gTrack[i];
             if (t.model != model || fabsf(t.x - o[0]) > 1 || fabsf(t.y - o[1]) > 1) { t = { o[0], o[1], now, model }; }
-            if (now - t.stillSince > 1.0f) {  // landed: show the cloud (about 120 units across in CS)
-                const float cloud = std::max(r * 2, 115 * vw.pxPerUnit);
-                draw::Circle(sx, sy, cloud, { 200, 200, 200, 150 });
+            if (now - t.stillSince > 1.0f) {  // landed: show the cloud (CS smoke covers roughly 300 units across)
+                const float cloud = std::max(r * 2, 150 * vw.pxPerUnit);
+                gClouds++;
+                draw::Circle(sx, sy, cloud, { 190, 190, 190, 140 });
                 draw::Ring(sx, sy, cloud, std::max(1.0f, s), { 240, 240, 240, 220 });
             } else {
-                draw::Circle(sx, sy, r, { 170, 170, 170, 255 });
-                draw::Ring(sx, sy, r + 1, 1.5f, kOutline);
+                draw::Circle(sx, sy, r + ot, kOutline);
+                draw::Circle(sx, sy, r, { 175, 175, 175, 255 });
             }
             break;
         }
@@ -253,7 +259,12 @@ void RegisterRadar() {
     cvNames = gEngfuncs->pfnRegisterVariable("csp_radar_names", "0", 0);
 }
 
-void ResetRadar() { gLevel[0] = 0; }  // VidInit: the next frame reloads the overview
+void ResetRadar() { gLevel[0] = 0; }
+
+void RadarDebug() {
+    gEngfuncs->Con_Printf("csp_debug radar: he=%d flash=%d smoke=%d (clouds %d) c4=%d dropped_bomb=%d\n", gDrawn[K_HE],
+                          gDrawn[K_FLASH], gDrawn[K_SMOKE], gClouds, gDrawn[K_C4], gDrawn[K_BACKPACK]);
+}  // VidInit: the next frame reloads the overview
 
 void DrawRadar() {
     if (!cvDraw || cvDraw->value == 0) return;

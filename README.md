@@ -13,7 +13,7 @@ What it draws over **HLTV demos and HLTV streams**:
   - the bomb carrier, the dropped or planted bomb (blinking)
   - HE, flash and smoke grenades in flight, and the smoke cloud once it lands
 
-  <img src="docs/screenshots/radar.jpg" alt="Radar on de_dust2" width="280">
+  ![Radar: HE (orange), flash (yellow) and smoke in flight, smoke clouds, planted C4](docs/screenshots/radar_grenades.jpg)
 
 It scales to any resolution (1080p, 1440p, 4K) and hides the black spectator bars.
 

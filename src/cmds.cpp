@@ -48,6 +48,7 @@ void Debug() {
                                   p.attrib, pb.info.spectator, pb.info.name ? pb.info.name : "(null)");
     }
     gEngfuncs->Con_Printf("csp_debug followed=%d spec_mode_internal=%g\n", gSpecTarget, gEngfuncs->pfnGetCvarFloat("spec_mode_internal"));
+    RadarDebug();
 }
 
 // Positions are read every frame, so there is nothing to reload; kept for old configs and binds.

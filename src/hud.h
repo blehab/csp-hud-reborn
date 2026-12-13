@@ -56,6 +56,7 @@ extern int gMaxEntities;  // from ref_params_t, set every frame
 void RegisterRadar();     // engine thread
 void DrawRadar();         // inside draw::Begin/End
 void ResetRadar();        // on VidInit
+void RadarDebug();        // csp_debug: objects drawn in the last frame
 
 // ---- cmds.cpp
 void RegisterCommands();  // engine thread: csp_increment, csp_decrement, csp_toggle, csp_reload, csp_help
