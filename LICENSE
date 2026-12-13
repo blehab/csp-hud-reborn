@@ -19,12 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-This license covers the code in this repository, which is written from scratch.
-It does not cover the original CSP Spectator HUD or joneshud.dll; see CREDITS.md.
-
-The flag images in assets/flags come from the GoSquared flag icon set,
-Copyright (c) GoSquared Ltd., released under the MIT License
-(https://github.com/gosquared/flags). See assets/flags/SOURCE.md.
