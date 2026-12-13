@@ -316,6 +316,17 @@ void Circle(float cx, float cy, float r, Color c) {
     glEnd();
 }
 
+void Diamond(float cx, float cy, float r, Color c) {
+    glDisable(GL_TEXTURE_2D);
+    glColor4ub(c.r, c.g, c.b, c.a);
+    glBegin(GL_QUADS);
+    glVertex2f(cx, cy - r);
+    glVertex2f(cx + r, cy);
+    glVertex2f(cx, cy + r);
+    glVertex2f(cx - r, cy);
+    glEnd();
+}
+
 void Ring(float cx, float cy, float r, float t, Color c) {
     const int n = 24;
     glDisable(GL_TEXTURE_2D);

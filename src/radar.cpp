@@ -25,9 +25,16 @@ char gLevel[96];
 enum Kind { K_NONE, K_HE, K_FLASH, K_SMOKE, K_C4, K_BACKPACK, K_UNKNOWN };
 Kind gModelKind[1024];  // by model index, K_UNKNOWN until looked up; reset per map
 
-struct Track { float x, y; float stillSince; int model; };
-Track gTrack[2048];  // per entity index: when a smoke grenade stopped moving
-int gDrawn[K_UNKNOWN + 1], gClouds;  // objects drawn in the last frame, for csp_debug
+// Per entity index: recent positions (the flight trail) and when a smoke grenade stopped moving.
+const int kTrail = 12;
+struct Track {
+    int model = 0;
+    float stillSince = 0, lastSample = 0;
+    float x = 0, y = 0;  // last position, for the stillness test
+    int count = 0;       // samples in pos, newest last
+    float pos[kTrail][2];
+};
+Track gTrack[2048];int gDrawn[K_UNKNOWN + 1], gClouds;  // objects drawn in the last frame, for csp_debug
 
 const Color kTeam[3] = { {}, { 70, 140, 255, 255 }, { 240, 60, 50, 255 } };
 const Color kTeamDead[3] = { {}, { 70, 140, 255, 170 }, { 240, 60, 50, 170 } };
@@ -154,12 +161,44 @@ void ShadowText(float x, float y, const char *s, Color c) {
     draw::Text(FONT_RADAR, x, y, s, c);
 }
 
-void DrawObjects(const View &vw, int frameMsg, float now, float s) {
+// Updates the entity's trail and stillness; returns true once a smoke grenade has lain still for a second.
+bool UpdateTrack(int i, int model, const float *o, float now) {
+    Track &t = gTrack[i];
+    if (t.model != model || now < t.lastSample) { t = Track(); t.model = model; t.stillSince = now; t.x = o[0]; t.y = o[1]; }
+    if (fabsf(t.x - o[0]) > 1 || fabsf(t.y - o[1]) > 1) { t.x = o[0]; t.y = o[1]; t.stillSince = now; }
+    if (now - t.lastSample >= 0.04f) {
+        if (t.count == kTrail) { memmove(t.pos, t.pos + 1, sizeof t.pos[0] * (kTrail - 1)); t.count--; }
+        t.pos[t.count][0] = o[0]; t.pos[t.count][1] = o[1]; t.count++;
+        t.lastSample = now;
+    }
+    return now - t.stillSince > 1.0f;
+}
+
+// Fading line through the entity's recent positions.
+void DrawTrail(const View &vw, int i, Color c, float width) {
+    const Track &t = gTrack[i];
+    for (int k = 1; k < t.count; k++) {
+        float x0, y0, x1, y1;
+        vw.ToScreen(t.pos[k - 1], x0, y0);
+        vw.ToScreen(t.pos[k], x1, y1);
+        c.a = (unsigned char)(40 + 180 * k / t.count);
+        draw::Line(x0, y0, x1, y1, width, c);
+    }
+}
+
+void IconLetter(float cx, float cy, const char *letter, Color c) {
+    draw::Text(FONT_ICON, cx - draw::TextWidth(FONT_ICON, letter) / 2.0f, cy - draw::FontHeight(FONT_ICON) / 2.0f, letter, c);
+}
+
+// Grenades and the bomb. Layer 0 (under the players): smoke clouds. Layer 1 (on top): everything that moves,
+// each type with its own shape, colour and letter so they cannot be confused:
+//   HE: orange diamond "H"   flash: yellow burst "F"   smoke: grey circle "S"   C4: blinking red square
+void DrawObjects(const View &vw, int frameMsg, float now, float s, int layer) {
     const int first = std::min(gEngfuncs->GetMaxClients(), kMaxPlayers) + 1;
     const int last = std::min(gMaxEntities, 2047);
-    const float r = std::max(3.5f, 5.0f * s), ot = std::max(1.5f, 1.2f * s);  // grenade dot, outline
-    memset(gDrawn, 0, sizeof gDrawn);
-    gClouds = 0;
+    const float r = std::max(5.0f, 6.5f * s), ot = std::max(1.5f, 1.3f * s);  // icon radius, outline
+    const Color kHE = { 255, 105, 20, 255 }, kFlash = { 255, 230, 60, 255 }, kSmoke = { 205, 205, 205, 255 }, kInk = { 20, 20, 20, 255 };
+    if (layer == 0) { memset(gDrawn, 0, sizeof gDrawn); gClouds = 0; }
     for (int i = first; i <= last; i++) {
         cl_entity_s *e = gEngfuncs->GetEntityByIndex(i);
         if (!e || EntInt(e, ENT_MESSAGENUM) != frameMsg) continue;  // not in the current snapshot
@@ -169,37 +208,55 @@ void DrawObjects(const View &vw, int frameMsg, float now, float s) {
         const float *o = EntVec(e, ENT_ORIGIN);
         float sx, sy;
         if (!vw.ToScreen(o, sx, sy)) continue;
-        gDrawn[kind]++;
-        switch (kind) {
-        // in flight: HE orange, flash yellow (white is used for the players' view lines), smoke grey
-        case K_HE: draw::Circle(sx, sy, r + ot, kOutline); draw::Circle(sx, sy, r, { 255, 110, 30, 255 }); break;
-        case K_FLASH: draw::Circle(sx, sy, r + ot, kOutline); draw::Circle(sx, sy, r, { 255, 235, 70, 255 }); break;
-        case K_SMOKE: {
-            Track &t = gTrack[i];
-            if (t.model != model || fabsf(t.x - o[0]) > 1 || fabsf(t.y - o[1]) > 1) { t = { o[0], o[1], now, model }; }
-            if (now - t.stillSince > 1.0f) {  // landed: show the cloud (CS smoke covers roughly 300 units across)
+        if (layer == 0) {
+            const bool still = UpdateTrack(i, model, o, now);
+            gDrawn[kind]++;
+            if (kind == K_SMOKE && still) {  // landed: the cloud (CS smoke covers roughly 300 units across)
                 const float cloud = std::max(r * 2, 150 * vw.pxPerUnit);
                 gClouds++;
                 draw::Circle(sx, sy, cloud, { 190, 190, 190, 140 });
                 draw::Ring(sx, sy, cloud, std::max(1.0f, s), { 240, 240, 240, 220 });
-            } else {
-                draw::Circle(sx, sy, r + ot, kOutline);
-                draw::Circle(sx, sy, r, { 175, 175, 175, 255 });
+                IconLetter(sx, sy, "S", { 60, 60, 60, 230 });
             }
-            break;
+            continue;
         }
+        const bool still = now - gTrack[i].stillSince > 1.0f;
+        switch (kind) {
+        case K_HE:
+            DrawTrail(vw, i, kHE, std::max(1.5f, 1.5f * s));
+            draw::Diamond(sx, sy, r * 1.45f + ot, kOutline);
+            draw::Diamond(sx, sy, r * 1.45f, kHE);
+            IconLetter(sx, sy, "H", kInk);
+            break;
+        case K_FLASH:
+            DrawTrail(vw, i, kFlash, std::max(1.5f, 1.5f * s));
+            for (int k = 0; k < 8; k++) {  // burst rays
+                const float a = k * 0.7853982f, c = cosf(a), d = sinf(a);
+                draw::Line(sx + c * r * 0.6f, sy + d * r * 0.6f, sx + c * r * 1.7f, sy + d * r * 1.7f, std::max(1.5f, 1.4f * s), kFlash);
+            }
+            draw::Circle(sx, sy, r + ot, kOutline);
+            draw::Circle(sx, sy, r, kFlash);
+            IconLetter(sx, sy, "F", kInk);
+            break;
+        case K_SMOKE:
+            if (still) break;  // drawn as a cloud under the players
+            DrawTrail(vw, i, kSmoke, std::max(1.5f, 1.5f * s));
+            draw::Circle(sx, sy, r + ot, kOutline);
+            draw::Circle(sx, sy, r, kSmoke);
+            IconLetter(sx, sy, "S", kInk);
+            break;
         case K_C4: {  // planted bomb, blinking
-            const float b = std::max(4.0f, 5.5f * s);
+            const float b = std::max(5.0f, 6.5f * s);
             const bool on = fmodf(now, 1.0f) < 0.6f;
+            draw::Rect(sx - b - ot, sy - b - ot, 2 * (b + ot), 2 * (b + ot), kOutline);
             draw::Rect(sx - b, sy - b, 2 * b, 2 * b, on ? Color{ 255, 40, 40, 255 } : Color{ 120, 0, 0, 255 });
-            draw::Frame(sx - b, sy - b, 2 * b, 2 * b, 1.5f, kOutline);
-            ShadowText(sx + b + 2, sy - draw::FontHeight(FONT_RADAR) / 2.0f, "C4", { 255, 80, 80, 255 });
+            ShadowText(sx + b + 3, sy - draw::FontHeight(FONT_RADAR) / 2.0f, "C4", { 255, 80, 80, 255 });
             break;
         }
         case K_BACKPACK: {  // dropped bomb
-            const float b = std::max(3.0f, 4.5f * s);
+            const float b = std::max(4.0f, 5.0f * s);
+            draw::Rect(sx - b - ot, sy - b - ot, 2 * (b + ot), 2 * (b + ot), kOutline);
             draw::Rect(sx - b, sy - b, 2 * b, 2 * b, { 255, 150, 30, 255 });
-            draw::Frame(sx - b, sy - b, 2 * b, 2 * b, 1.5f, kOutline);
             break;
         }
         default: break;
@@ -286,6 +343,7 @@ void DrawRadar() {
     vw.y = cvY->value != 0 ? cvY->value : (float)Px(10, s);
     vw.pxPerUnit = vw.w / ((vw.u1 - vw.u0) * 2 * 4096.0f / gOv.zoom);
     draw::SetFontSize(FONT_RADAR, Px(14, s), false);
+    draw::SetFontSize(FONT_ICON, std::max(9, Px(10, s)), true);
 
     const float b = std::max(2.0f, roundf(3 * s));
     draw::Rect(vw.x - b, vw.y - b, vw.w + 2 * b, vw.h + 2 * b, { 0, 0, 0, 215 });
@@ -298,6 +356,7 @@ void DrawRadar() {
     for (int i = 1; i <= n; i++)
         if (cl_entity_s *e = gEngfuncs->GetEntityByIndex(i)) frameMsg = std::max(frameMsg, EntInt(e, ENT_MESSAGENUM));
     const float now = gEngfuncs->GetClientTime();
-    DrawObjects(vw, frameMsg, now, s);
+    DrawObjects(vw, frameMsg, now, s, 0);  // smoke clouds under the players
     DrawPlayers(vw, frameMsg, s);
+    DrawObjects(vw, frameMsg, now, s, 1);  // grenades in flight and the bomb on top
 }

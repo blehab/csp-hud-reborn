@@ -4,7 +4,7 @@
 
 struct Color { unsigned char r, g, b, a; };
 
-enum FontId { FONT_NAME, FONT_HP, FONT_TEAM, FONT_SCORE, FONT_TIMER, FONT_RADAR, FONT_COUNT };
+enum FontId { FONT_NAME, FONT_HP, FONT_TEAM, FONT_SCORE, FONT_TIMER, FONT_RADAR, FONT_ICON, FONT_COUNT };
 enum ImageId { IMAGE_FLAG_1, IMAGE_FLAG_2, IMAGE_SPONSOR, IMAGE_RADAR, IMAGE_COUNT };
 struct wrect_t;
 
@@ -16,6 +16,7 @@ void End();
 void Rect(float x, float y, float w, float h, Color c);
 void Frame(float x, float y, float w, float h, float t, Color c);  // outline of thickness t
 void Circle(float cx, float cy, float r, Color c);                 // filled
+void Diamond(float cx, float cy, float r, Color c);                // filled square turned 45 degrees, r = half diagonal
 void Ring(float cx, float cy, float r, float t, Color c);           // outline of thickness t
 void Line(float x0, float y0, float x1, float y1, float t, Color c);
 

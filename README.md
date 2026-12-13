@@ -11,9 +11,9 @@ What it draws over **HLTV demos and HLTV streams**:
 - a radar with the whole map (the game's own overview image) showing:
   - every player with view direction (names optional), and an X where a player died
   - the bomb carrier, the dropped or planted bomb (blinking)
-  - HE, flash and smoke grenades in flight, and the smoke cloud once it lands
+  - grenades in flight with a short trail, each with its own shape and letter: HE = orange diamond "H", flash = yellow burst "F", smoke = grey "S" (and a cloud once it lands)
 
-  ![Radar: HE (orange), flash (yellow) and smoke in flight, smoke clouds, planted C4](docs/screenshots/radar_grenades.jpg)
+  ![Radar: flash "F", HE "H", smoke clouds "S" and the planted C4](docs/screenshots/radar_grenades.jpg)
 
 It scales to any resolution (1080p, 1440p, 4K) and hides the black spectator bars.
 
