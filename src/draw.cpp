@@ -5,6 +5,8 @@
 #include <GL/gl.h>
 #include <cstdint>
 #include <cstring>
+#include <cmath>
+#include <cstdlib>
 #include <algorithm>
 #include <vector>
 
@@ -31,9 +33,32 @@ GLint gPrevTex;
 
 struct ImageSlot {
     char path[MAX_PATH] = "";
-    bool dirty = false, ok = false;
+    bool dirty = false, ok = false, key = false;
     UINT w = 0, h = 0;
+    float content[4] = { 0, 0, 1, 1 };  // u0, v0, u1, v1 of the non-background pixels
 };
+
+// Pixels close to the top-left corner colour become fully transparent.
+void KeyBackground(std::vector<unsigned char> &rgba) {
+    const unsigned char bg[3] = { rgba[0], rgba[1], rgba[2] };
+    for (size_t i = 0; i + 3 < rgba.size(); i += 4)
+        if (abs(rgba[i] - bg[0]) + abs(rgba[i + 1] - bg[1]) + abs(rgba[i + 2] - bg[2]) <= 24)
+            rgba[i] = rgba[i + 1] = rgba[i + 2] = rgba[i + 3] = 0;  // black, so filtering leaves no green fringe
+}
+
+// Bounding box of pixels whose colour differs from the top-left corner (overview images have flat margins).
+void ContentBox(const std::vector<unsigned char> &rgba, UINT w, UINT h, float box[4]) {
+    const unsigned char *bg = rgba.data();
+    UINT x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (UINT y = 0; y < h; y++)
+        for (UINT x = 0; x < w; x++) {
+            const unsigned char *p = &rgba[((size_t)y * w + x) * 4];
+            if (abs(p[0] - bg[0]) + abs(p[1] - bg[1]) + abs(p[2] - bg[2]) <= 24) continue;
+            x0 = std::min(x0, x); y0 = std::min(y0, y); x1 = std::max(x1, x); y1 = std::max(y1, y);
+        }
+    if (x0 > x1 || y0 > y1) { box[0] = box[1] = 0; box[2] = box[3] = 1; return; }
+    box[0] = (float)x0 / w; box[1] = (float)y0 / h; box[2] = (float)(x1 + 1) / w; box[3] = (float)(y1 + 1) / h;
+}
 ImageSlot gImages[IMAGE_COUNT];
 const GLuint kImageTexBase = kTexBase + 16;
 
@@ -228,8 +253,9 @@ void Sprite(int hspr, const wrect_t &rc, float x, float y, float scale, Color c)
     ApplyState();
 }
 
-void RequestImage(ImageId id, const char *path) {
+void RequestImage(ImageId id, const char *path, bool keyBackground) {
     strncpy_s(gImages[id].path, path, _TRUNCATE);
+    gImages[id].key = keyBackground;
     gImages[id].dirty = true;
 }
 
@@ -241,6 +267,8 @@ static bool EnsureImage(ImageId id) {
         std::vector<unsigned char> rgba;
         img.ok = img.path[0] && DecodeImage(img.path, rgba, img.w, img.h);
         if (img.ok) {
+            ContentBox(rgba, img.w, img.h, img.content);
+            if (img.key) KeyBackground(rgba);
             glBindTexture(GL_TEXTURE_2D, kImageTexBase + id);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -256,6 +284,63 @@ static bool EnsureImage(ImageId id) {
 
 float ImageAspect(ImageId id) {
     return EnsureImage(id) ? (float)gImages[id].w / gImages[id].h : 0;
+}
+
+bool ImageContentBox(ImageId id, float box[4]) {
+    if (!EnsureImage(id)) return false;
+    memcpy(box, gImages[id].content, sizeof gImages[id].content);
+    return true;
+}
+
+bool ImageRegion(ImageId id, float x, float y, float w, float h, float u0, float v0, float u1, float v1, unsigned char alpha) {
+    if (!EnsureImage(id)) return false;
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, kImageTexBase + id);
+    glColor4ub(255, 255, 255, alpha);
+    glBegin(GL_QUADS);
+    TexturedQuad(x, y, w, h, u0, v0, u1, v1);
+    glEnd();
+    return true;
+}
+
+void Circle(float cx, float cy, float r, Color c) {
+    const int n = 20;
+    glDisable(GL_TEXTURE_2D);
+    glColor4ub(c.r, c.g, c.b, c.a);
+    glBegin(GL_TRIANGLE_FAN);
+    glVertex2f(cx, cy);
+    for (int i = 0; i <= n; i++) {
+        const float a = i * 6.2831853f / n;
+        glVertex2f(cx + r * cosf(a), cy + r * sinf(a));
+    }
+    glEnd();
+}
+
+void Ring(float cx, float cy, float r, float t, Color c) {
+    const int n = 24;
+    glDisable(GL_TEXTURE_2D);
+    glColor4ub(c.r, c.g, c.b, c.a);
+    glBegin(GL_TRIANGLE_STRIP);
+    for (int i = 0; i <= n; i++) {
+        const float a = i * 6.2831853f / n, ca = cosf(a), sa = sinf(a);
+        glVertex2f(cx + r * ca, cy + r * sa);
+        glVertex2f(cx + (r - t) * ca, cy + (r - t) * sa);
+    }
+    glEnd();
+}
+
+void Line(float x0, float y0, float x1, float y1, float t, Color c) {
+    const float dx = x1 - x0, dy = y1 - y0, len = sqrtf(dx * dx + dy * dy);
+    if (len < 0.001f) return;
+    const float nx = -dy / len * t / 2, ny = dx / len * t / 2;
+    glDisable(GL_TEXTURE_2D);
+    glColor4ub(c.r, c.g, c.b, c.a);
+    glBegin(GL_QUADS);
+    glVertex2f(x0 + nx, y0 + ny);
+    glVertex2f(x1 + nx, y1 + ny);
+    glVertex2f(x1 - nx, y1 - ny);
+    glVertex2f(x0 - nx, y0 - ny);
+    glEnd();
 }
 
 bool Image(ImageId id, float x, float y, float w, float h) {

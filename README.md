@@ -8,6 +8,12 @@ What it draws over **HLTV demos and HLTV streams**:
 - health bars with real HP, weapon, C4 and defuse-kit icons
 - a top bar with team names, flags, round score, round timer (red while the bomb ticks) and series score
 - first person after an HLTV demo or HLTV loads, with the followed player marked by a gold frame (mouse buttons switch players as usual)
+- a radar with the whole map (the game's own overview image) showing:
+  - every player with view direction and name, and an X where a player died
+  - the bomb carrier, the dropped or planted bomb (blinking)
+  - HE, flash and smoke grenades in flight, and the smoke cloud once it lands
+
+  <img src="docs/screenshots/radar.jpg" alt="Radar on de_dust2" width="280">
 
 It scales to any resolution (1080p, 1440p, 4K) and hides the black spectator bars.
 
@@ -49,6 +55,8 @@ csp_set_sponsor logo.png                 // optional sponsor image, bottom-left
 csp_scale 0                              // 0 = automatic (screen height / 1080); 1.5 = 50% bigger
 csp_hide_specbars 1                      // hide the black spectator bars and their text
 csp_auto_firstperson 1                   // first person after an HLTV demo / HLTV loads
+csp_draw_radar 1                         // radar (top-left); csp_radar_size 330 = longer side in 1080p units
+csp_radar_names 1                        // player names on the radar
 ```
 
 Handy binds: `bind KP_PLUS "csp_increment csp_team_1_score"`.
@@ -83,6 +91,7 @@ Unlike the original, the DLL hardcodes no engine offsets:
 - **User messages:** found in the engine's message-hook list. The HUD hooks `HLTV`, `TeamInfo`, `ScoreAttrib`, `TeamScore`, `RoundTime`, `TextMsg` and `DeathMsg`, then forwards each to the client.
 - **Drawing:** OpenGL inside `HUD_Redraw`, with an antialiased GDI font atlas. Weapon icons come from `sprites/hud.txt` through the engine's sprite calls. Images are loaded through WIC.
 - **Spectator bars:** hidden through VGUI2 (`VGUI_Panel007`). No game files are changed.
+- **Radar:** reads `overviews/<map>.txt` and its image, the files CS uses for overview mode. World positions are mapped with the HL SDK overview layout (`4096 / ZOOM` units around `ORIGIN`, 4:3, `ROTATED`). The image is cropped to the map, and its flat background is keyed out. Grenades and the bomb are entities with the `w_hegrenade`, `w_flashbang`, `w_smokegrenade`, `w_c4` and `w_backpack` models.
 
 [docs/joneshud_analiza.md](docs/joneshud_analiza.md) has the analysis of the original `joneshud.dll` (in Serbian).
 

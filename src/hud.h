@@ -51,5 +51,11 @@ void RegisterSpectate();                      // engine thread
 void SpectateOnMapLoad();                     // VidInit
 void SpectateOnView(const ref_params_s *pp);  // after the client's V_CalcRefdef
 
+// ---- radar.cpp: overview map with players, grenades and the bomb
+extern int gMaxEntities;  // from ref_params_t, set every frame
+void RegisterRadar();     // engine thread
+void DrawRadar();         // inside draw::Begin/End
+void ResetRadar();        // on VidInit
+
 // ---- cmds.cpp
 void RegisterCommands();  // engine thread: csp_increment, csp_decrement, csp_toggle, csp_reload, csp_help
