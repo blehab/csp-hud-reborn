@@ -1,0 +1,35 @@
+// 2D drawing inside HUD_Redraw: GL quads in screen pixels (engine's HUD ortho projection)
+// and antialiased text from a GDI-rendered font atlas.
+#pragma once
+
+struct Color { unsigned char r, g, b, a; };
+
+enum FontId { FONT_NAME, FONT_HP, FONT_TEAM, FONT_SCORE, FONT_TIMER, FONT_COUNT };
+enum ImageId { IMAGE_FLAG_1, IMAGE_FLAG_2, IMAGE_SPONSOR, IMAGE_COUNT };
+struct wrect_t;
+
+namespace draw {
+// Wrap every frame's drawing: saves and restores the GL state the engine caches.
+void Begin();
+void End();
+
+void Rect(float x, float y, float w, float h, Color c);
+void Frame(float x, float y, float w, float h, float t, Color c);  // outline of thickness t
+
+// Fonts are rebuilt when the pixel size changes (or after Invalidate, e.g. on VidInit).
+void SetFontSize(FontId f, int px, bool bold);
+void Invalidate();
+int TextWidth(FontId f, const char *utf8);
+int FontHeight(FontId f);
+// Draws utf8 text with its top-left at (x, y); maxW > 0 clips at a glyph boundary.
+void Text(FontId f, float x, float y, const char *utf8, Color c, int maxW = 0);
+
+// Engine HUD sprite (additive), top-left at (x, y), scaled through the modelview matrix.
+void Sprite(int hspr, const wrect_t &rc, float x, float y, float scale, Color c);
+
+// PNG/JPG/BMP via WIC. Request from any engine callback; the texture is (re)built on the next frame.
+void RequestImage(ImageId id, const char *path);
+// Draws the image fitted into the box (aspect kept, centred). False if no image is loaded.
+bool Image(ImageId id, float x, float y, float w, float h);
+float ImageAspect(ImageId id);  // width / height, 0 if no image is loaded
+}

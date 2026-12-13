@@ -1,0 +1,9 @@
+# build output (release csphud.exe through GitHub Releases, not the repo)
+bin/
+obj/
+# reference checkouts of other projects (ReHLDS, ReGameDLL_CS, Metamod-R, ReAPI)
+ref/
+# screenshots of the old hex-patched joneshud.dll
+docs/patch_screens/
+# development screenshots (large, not part of the repo)
+docs/dev/
