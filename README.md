@@ -71,6 +71,8 @@ build.bat
 
 Output: `bin\csphud.exe`. It embeds `bin\csphud.dll` and the flags from `assets/flags` (GoSquared, MIT). At run time both are written to `%LOCALAPPDATA%\csphud\`, and the DLL logs to `csphud.log` there.
 
+Releases are automatic: every pull request merged into `main` is built on GitHub Actions ([release.yml](.github/workflows/release.yml)) and published as `v<VERSION>.<build>` with `csphud.exe` attached. Bump [VERSION](VERSION) for a new major or minor version.
+
 ## How it works
 
 Unlike the original, the DLL hardcodes no engine offsets:

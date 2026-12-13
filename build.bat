@@ -2,12 +2,17 @@
 rem Builds bin\csphud.dll (x86, static CRT) and bin\csphud.exe (the DLL embedded; the only file users need).
 setlocal
 set ROOT=%~dp0
-set VSDEV=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\Common7\Tools\VsDevCmd.bat
-if not exist "%VSDEV%" goto novs
-call "%VSDEV%" -arch=x86 -host_arch=x64 >nul || exit /b 1
-
 if not exist "%ROOT%bin" mkdir "%ROOT%bin"
 if not exist "%ROOT%obj" mkdir "%ROOT%obj"
+
+rem find the newest Visual Studio / Build Tools with the C++ x86 tools (works locally and on GitHub runners)
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+if not exist "%VSWHERE%" goto novs
+"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find Common7\Tools\VsDevCmd.bat > "%ROOT%obj\vsdevcmd.txt"
+set VSDEV=
+set /p VSDEV=<"%ROOT%obj\vsdevcmd.txt"
+if not defined VSDEV goto novs
+call "%VSDEV%" -arch=x86 -host_arch=x64 >nul || exit /b 1
 
 cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /LD /DNOMINMAX /DWIN32_LEAN_AND_MEAN /Fo"%ROOT%obj\\" /Fe"%ROOT%bin\csphud.dll" ^
    "%ROOT%src\hud.cpp" "%ROOT%src\msgs.cpp" "%ROOT%src\bars.cpp" "%ROOT%src\draw.cpp" "%ROOT%src\topbar.cpp" "%ROOT%src\cmds.cpp" "%ROOT%src\specbars.cpp" "%ROOT%src\spectate.cpp" ^
@@ -24,5 +29,5 @@ echo Build OK: %ROOT%bin\csphud.exe
 exit /b 0
 
 :novs
-echo VsDevCmd.bat not found: "%VSDEV%"
+echo Visual Studio or Build Tools with the C++ x86 tools not found (vswhere: "%VSWHERE%")
 exit /b 1

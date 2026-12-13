@@ -1,0 +1,53 @@
+# Builds csphud.exe and publishes it as a GitHub Release whenever a pull request is merged into main.
+# A merge (merge commit, squash or rebase) shows up as a push to main; pushes that do not come
+# from a merged pull request are skipped. Release tag: v<VERSION>.<run number>, e.g. v1.0.7.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the merged pull request
+        id: pr
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" \
+               --jq '[.[] | select(.merged_at != null)][0].number // empty')
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+          if [ -n "$pr" ]; then echo "Merged pull request #$pr"; else echo "Not a pull request merge: no release."; fi
+
+      - name: Build
+        if: steps.pr.outputs.number != ''
+        shell: cmd
+        run: build.bat
+
+      - name: Publish release
+        if: steps.pr.outputs.number != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="v$(tr -d '\r\n' < VERSION).${{ github.run_number }}"
+          sha=$(sha256sum bin/csphud.exe | cut -d' ' -f1)
+          notes=$(printf 'Built automatically from pull request #%s.\n\nSHA-256 of `csphud.exe`: `%s`\n' \
+                  "${{ steps.pr.outputs.number }}" "$sha")
+          gh release create "$version" bin/csphud.exe \
+            --target "${{ github.sha }}" \
+            --title "CSP HUD Reborn ${version#v}" \
+            --notes "$notes" \
+            --generate-notes
