@@ -9,7 +9,7 @@ What it draws over **HLTV demos and HLTV streams**:
 - a top bar with team names, flags, round score, round timer (red while the bomb ticks) and series score
 - first person after an HLTV demo or HLTV loads, with the followed player marked by a gold frame (mouse buttons switch players as usual)
 - a radar with the whole map (the game's own overview image) showing:
-  - every player with view direction and name, and an X where a player died
+  - every player with view direction (names optional), and an X where a player died
   - the bomb carrier, the dropped or planted bomb (blinking)
   - HE, flash and smoke grenades in flight, and the smoke cloud once it lands
 
@@ -56,7 +56,7 @@ csp_scale 0                              // 0 = automatic (screen height / 1080)
 csp_hide_specbars 1                      // hide the black spectator bars and their text
 csp_auto_firstperson 1                   // first person after an HLTV demo / HLTV loads
 csp_draw_radar 1                         // radar (top-left); csp_radar_size 330 = longer side in 1080p units
-csp_radar_names 1                        // player names on the radar
+csp_radar_names 0                        // 1 = player names next to the dots
 ```
 
 Handy binds: `bind KP_PLUS "csp_increment csp_team_1_score"`.

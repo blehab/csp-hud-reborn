@@ -250,7 +250,7 @@ void RegisterRadar() {
     cvSize = gEngfuncs->pfnRegisterVariable("csp_radar_size", "330", 0);  // longer side, 1080p units
     cvX = gEngfuncs->pfnRegisterVariable("csp_radar_xpos", "0", 0);
     cvY = gEngfuncs->pfnRegisterVariable("csp_radar_ypos", "0", 0);
-    cvNames = gEngfuncs->pfnRegisterVariable("csp_radar_names", "1", 0);
+    cvNames = gEngfuncs->pfnRegisterVariable("csp_radar_names", "0", 0);
 }
 
 void ResetRadar() { gLevel[0] = 0; }  // VidInit: the next frame reloads the overview
