@@ -179,6 +179,7 @@ static int HookVidInit(void) {
     ResetIcons();        // sprite handles belong to the previous map
     ResetSpecBars();
     SpectateOnMapLoad();
+    ResetRadar();
     return r;
 }
 
@@ -196,6 +197,7 @@ static void EngineThreadInit() {
     RegisterCommands();
     RegisterSpecBars();
     RegisterSpectate();
+    RegisterRadar();
     HookMissingUserMsgs();
     gEngfuncs->Con_Printf("CSP HUD Reborn loaded (%dx%d). Type csp_help for commands.\n", gScreen.iWidth, gScreen.iHeight);
     gEngineThreadInitDone = true;
@@ -211,6 +213,7 @@ static int HookRedraw(float time, int intermission) {
     int r = gOrigRedraw(time, intermission);
     EngineThreadInit();
     draw::Begin();
+    DrawRadar();
     DrawHealthBars();
     DrawTopbar();
     DrawSponsor();

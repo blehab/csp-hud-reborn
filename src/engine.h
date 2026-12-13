@@ -45,7 +45,10 @@ static_assert(sizeof(client_sprite_t) == 0x98, "client_sprite_t layout");
 // Offsets checked with offsetof() against the HL SDK headers in ref/Metamod-R/metamod/include/common.
 // ENT_ORIGIN is the interpolated render origin the client's in-eye camera follows.
 struct cl_entity_s;
-enum EntityOffset { ENT_PLAYER = 0x4, ENT_MESSAGENUM = 0x2BC, ENT_EFFECTS = 0x2EC, ENT_WEAPONMODEL = 0x364, ENT_ORIGIN = 0xB48 };
+enum EntityOffset {
+    ENT_PLAYER = 0x4, ENT_MESSAGENUM = 0x2BC, ENT_MODELINDEX = 0x2D8, ENT_EFFECTS = 0x2EC, ENT_WEAPONMODEL = 0x364,
+    ENT_ORIGIN = 0xB48, ENT_ANGLES = 0xB54,
+};
 inline int EntInt(const cl_entity_s *e, EntityOffset off) { return *(const int *)((const char *)e + off); }
 inline const float *EntVec(const cl_entity_s *e, EntityOffset off) { return (const float *)((const char *)e + off); }
 
@@ -54,7 +57,8 @@ struct ref_params_s {
     float vieworg[3];        // 0
     char pad1[76 - 12];
     int spectator;           // 76
-    char pad2[188 - 80];
+    char pad2[184 - 80];
+    int max_entities;        // 184
     int demoplayback;        // 188
 };
 static_assert(offsetof(ref_params_s, spectator) == 76 && offsetof(ref_params_s, demoplayback) == 188, "ref_params_t layout");
@@ -105,7 +109,11 @@ struct cl_enginefunc_t {
     void *GetViewModel;                                 // 52
     struct cl_entity_s *(*GetEntityByIndex)(int);       // 53
     float (*GetClientTime)(void);                       // 54
-    void *slots55_91[37];                               // 55..91
+    void *slots55_70[16];                               // 55..70
+    const char *(*pfnGetGameDirectory)(void);           // 71
+    void *slots72_73[2];                                // 72, 73
+    const char *(*pfnGetLevelName)(void);               // 74 ("maps/de_dust2.bsp")
+    void *slots75_91[17];                               // 75..91
     const char *(*PlayerInfo_ValueForKey)(int, const char *); // 92
     void *slots93_106[14];                              // 93..106
     model_s *(*hudGetModelByIndex)(int);                // 107

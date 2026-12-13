@@ -15,7 +15,7 @@ if not defined VSDEV goto novs
 call "%VSDEV%" -arch=x86 -host_arch=x64 >nul || exit /b 1
 
 cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /LD /DNOMINMAX /DWIN32_LEAN_AND_MEAN /Fo"%ROOT%obj\\" /Fe"%ROOT%bin\csphud.dll" ^
-   "%ROOT%src\hud.cpp" "%ROOT%src\msgs.cpp" "%ROOT%src\bars.cpp" "%ROOT%src\draw.cpp" "%ROOT%src\topbar.cpp" "%ROOT%src\cmds.cpp" "%ROOT%src\specbars.cpp" "%ROOT%src\spectate.cpp" ^
+   "%ROOT%src\hud.cpp" "%ROOT%src\msgs.cpp" "%ROOT%src\bars.cpp" "%ROOT%src\draw.cpp" "%ROOT%src\topbar.cpp" "%ROOT%src\cmds.cpp" "%ROOT%src\specbars.cpp" "%ROOT%src\spectate.cpp" "%ROOT%src\radar.cpp" ^
    /link /NOLOGO user32.lib gdi32.lib opengl32.lib ole32.lib windowscodecs.lib || exit /b 1
 
 rem flags travel inside the exe as one zip

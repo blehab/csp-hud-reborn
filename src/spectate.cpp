@@ -83,6 +83,7 @@ void EnforceFirstPerson() {
 
 // Called after the client's V_CalcRefdef, so vieworg is the final camera position.
 void SpectateOnView(const ref_params_s *pp) {
+    if (pp->max_entities > 0) gMaxEntities = pp->max_entities;
     if (!gLoggedView) {
         gLoggedView = true;
         Log("view: spectator=%d demoplayback=%d", pp->spectator, pp->demoplayback);

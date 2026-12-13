@@ -48,6 +48,7 @@ void Debug() {
                                   p.attrib, pb.info.spectator, pb.info.name ? pb.info.name : "(null)");
     }
     gEngfuncs->Con_Printf("csp_debug followed=%d spec_mode_internal=%g\n", gSpecTarget, gEngfuncs->pfnGetCvarFloat("spec_mode_internal"));
+    RadarDebug();
 }
 
 // Positions are read every frame, so there is nothing to reload; kept for old configs and binds.
@@ -66,7 +67,8 @@ void Help() {
         "  csp_scale (0 = screen height / 1080)   csp_draw_topbar   csp_draw_healthbars\n"
         "  csp_team_1_name  csp_team_2_name  csp_team_1_score  csp_team_2_score (series)\n"
         "  csp_topbar_ypos  csp_c4timer  csp_sponsor_xpos  csp_sponsor_ypos  csp_sponsor_height  csp_hide_specbars  csp_auto_firstperson\n"
-        "  csp_ct_1..5_xpos/ypos  csp_t_1..5_xpos/ypos\n");
+        "  csp_ct_1..5_xpos/ypos  csp_t_1..5_xpos/ypos\n"
+        "  csp_draw_radar  csp_radar_size (longer side)  csp_radar_xpos  csp_radar_ypos  csp_radar_names\n");
 }
 }  // namespace
 
